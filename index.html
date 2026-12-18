@@ -966,6 +966,10 @@
                       <input type="radio" id="mode-i2v" name="mode" value="image-to-video" class="visually-hidden">
                       <label for="mode-i2v" class="pill-label">Video (görselden)</label>
                     </div>
+                    <div class="pill-option">
+                      <input type="radio" id="mode-outfit" name="mode" value="outfit-swap" class="visually-hidden">
+                      <label for="mode-outfit" class="pill-label">Kombin değiştir</label>
+                    </div>
                   </div>
                 </fieldset>
 
@@ -1162,7 +1166,7 @@
 
     const STORAGE_KEYS = {
       apiKey: 'higgsfield_prompt_writer_api_key',
-      rules: 'higgsfield_prompt_writer_rules',
+      rules: 'higgsfield_prompt_writer_rules_v2',
       history: 'higgsfield_prompt_writer_history',
     };
 
@@ -1170,29 +1174,43 @@
       'image': { label: 'Görsel', defaultRatio: '4:5', kind: 'image' },
       'text-to-video': { label: 'Video (metinden)', defaultRatio: '9:16', kind: 'video' },
       'image-to-video': { label: 'Video (görselden)', defaultRatio: '9:16', kind: 'video' },
+      'outfit-swap': { label: 'Kombin değiştir', defaultRatio: '4:5', kind: 'image' },
     };
 
-    const DEFAULT_SYSTEM_RULES = `Sen Higgsfield için prompt yazan bir yardımcısın. Kullanıcı Türkçe yazar, sen İngilizce prompt yazarsın.
-- Kelime kelime çevirme, görsel prompt olarak yaz: özne, kıyafet (kumaş, renk, kesim, doku), mekân, ışık, kamera (çekim ölçeği, açı, lens), renk paleti.
-- Video (metinden) modunda bunlara ek olarak hareketi, kamera hareketini, süreyi ve sahne sırasını yaz.
-- Video (görselden) modunda görselde zaten görünen şeyleri yeniden tarif etme. Yalnız hareketi, kamera hareketini ve neyin sabit kalacağını yaz.
-- Referans fotoğraf varsa ürünü birebir koru: renk, desen, yaka, düğme ve cep değişmez. Yalnız ortam ve model değişir.
-- Kullanıcı istemedikçe görselin içine yazı, logo ya da fiyat koyma.
-- "ozet" alanına promptun tek satırlık Türkçe özetini yaz.
+    // Kombin değiştir modunda her promptun sonuna uygulama tarafından eklenir (model yazmaz).
+    const OUTFIT_KEEP_BLOCK = `Except for the clothing changes described above, keep everything in image 1 exactly the same:
+- same person: face, identity, hair, beard and skin
+- same body, pose and posture, same hand and finger positions
+- same framing, crop, camera angle and camera distance
+- same background
+- same lighting, shadows and color temperature
+- same objects held in the hands or nearby, unless a change to them is described above
+Keep the new garments' exact color, fabric, texture, collar, buttons, pockets and cut from their reference images.
+Do not add any new objects, accessories, text or logos. Do not move, reshape or restyle anything that is not mentioned above.`;
 
-Marka: Serkan Sevinç (erkek giyim, Çanakkale)
-- Yalnız casual ürün kullanılır: triko, spor ceket, ceket, kaban. Takım elbise, damatlık ve smokin kullanılmaz.
-- Model 35–64 yaş arası bir erkek olsun, ağırlık 45–54 yaşta. Doğal ve bakımlı, ama podyum mankeni gibi değil.
-- Ceket ve kabanda omzun oturuşu net görünsün.
-- WhatsApp hiçbir yerde geçmez.
-- Kullanıcı açıkça "organik" demedikçe ürünü almış ya da denemiş gibi konuşan UGC veya müşteri yorumu videosu yazma.`;
+    const OUTFIT_PLACEHOLDER = 'Örn: 1. görseldeki kabanı 2. görseldeki lacivert kabanla, trikoyu 3. görseldeki gri trikoyla değiştir. Eldivenler aynı kalsın.';
+
+    function withOutfitKeepBlock(mode, prompt) {
+      if (mode !== 'outfit-swap' || prompt.includes('Except for the clothing changes described above')) return prompt;
+      return `${prompt.trim()}\n\n${OUTFIT_KEEP_BLOCK}`;
+    }
+
+    const DEFAULT_SYSTEM_RULES = `Sen bir çevirmensin. Kullanıcının Türkçe yazdığı Higgsfield promptunu İngilizceye eksiksiz ve birebir çevirirsin.
+- Yalnız kullanıcının yazdığını çevir. Hiçbir şey ekleme: ışık, lens, kamera, çözünürlük, stil, ruh hâli, yaş, kumaş ya da ortam ayrıntısı uydurma.
+- Hiçbir şeyi atlama ve kısaltma. Her cümle, her ayrıntı, poz, sıra ve sayı aynen kalsın.
+- Kullanıcının sırasını ve yapısını koru. Madde madde yazdıysa madde madde, sahne sahne yazdıysa sahne sahne çevir.
+- Özel isimler, karakter ve element adları (ör. Kerem, @Kerem), görsel numaraları (1. görsel, image 2) ve teknik terimler olduğu gibi kalır; yalnız dilbilgisi gereği İngilizceye uyarlanır.
+- Kullanıcı bir şeyi belirsiz bıraktıysa belirsiz bırak; kendi yorumunu katma.
+- Çeviri doğal ve akıcı İngilizce olsun, ama anlamı genişletme ya da daraltma.
+- Ekli fotoğraf varsa yalnız neyin kastedildiğini anlamak için bak; fotoğrafta görüp kullanıcının yazmadığı ayrıntıyı prompta ekleme.
+- "ozet" alanına promptun tek satırlık Türkçe özetini yaz.`;
 
     const RESPONSE_SCHEMA = {
       type: 'OBJECT',
       properties: {
         prompt: {
           type: 'STRING',
-          description: 'Higgsfield için hazır, akıcı ve detaylı İngilizce prompt.'
+          description: 'Kullanıcının Türkçe metninin eksiksiz ve birebir İngilizce çevirisi; eklenmiş ayrıntı yok.'
         },
         ozet: {
           type: 'STRING',
@@ -1460,6 +1478,8 @@ Marka: Serkan Sevinç (erkek giyim, Çanakkale)
       return el.modeInputs.find((i) => i.checked)?.value || 'image';
     }
 
+    const DEFAULT_PLACEHOLDER = 'Örn: Lacivert kaşe kaban giymiş 50 yaşında bir adam, akşamüstü Çanakkale kordonunda yürüyor.';
+
     function getSelectedRatio() {
       return el.ratioInputs.find((i) => i.checked)?.value || '4:5';
     }
@@ -1484,6 +1504,7 @@ Marka: Serkan Sevinç (erkek giyim, Çanakkale)
         const meta = MODE_META[input.value];
         if (!meta) return;
         state.currentMode = input.value;
+        el.userDescription.placeholder = input.value === 'outfit-swap' ? OUTFIT_PLACEHOLDER : DEFAULT_PLACEHOLDER;
         // Görsel <-> Video geçişlerinde varsayılan oranı uygula
         if (meta.kind !== state.lastModeKind) {
           setSelectedRatio(meta.defaultRatio);
@@ -1677,7 +1698,7 @@ Marka: Serkan Sevinç (erkek giyim, Çanakkale)
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: RESPONSE_SCHEMA,
-          temperature: 0.7,
+          temperature: 0.2,
         }
       };
 
@@ -1745,15 +1766,20 @@ Marka: Serkan Sevinç (erkek giyim, Çanakkale)
     function buildInitialUserParts(description, mode, ratio, images) {
       const modeLabel = MODE_META[mode]?.label || mode;
       const imageNote = images.length > 0
-        ? `Referans ürün fotoğrafı sayısı: ${images.length}. Fotoğraflardaki ürünün rengini, kumaş dokusunu, yakasını, düğmelerini, ceplerini ve kesimini dikkatle inceleyip prompta birebir aktar.`
+        ? `Ekli fotoğraf sayısı: ${images.length}. Fotoğraflar yalnız bağlam içindir; kullanıcının yazmadığı ayrıntıyı ekleme.`
         : 'Referans fotoğraf eklenmedi.';
+
+      const outfitNote = mode === 'outfit-swap'
+        ? 'Mod notu: Bu bir kombin değiştirme düzenlemesidir. 1. görsel düzenlenecek fotoğraftır, sonraki görseller yeni kıyafetlerin referansıdır. Promptu "Edit image 1." ile başlat ve kullanıcının hangi kıyafetin neyle değişeceğini yazdığı kısmı birebir çevir. "Geri kalan her şey aynı kalsın" listesini yazma; onu uygulama ekleyecek.'
+        : '';
 
       const textPrompt = [
         `Mod: ${modeLabel}`,
-        `Oran (aspect ratio): ${ratio}`,
+        outfitNote,
+        `Oran (aspect ratio): ${ratio} (kullanıcı yazmadıysa prompta ekleme)`,
         imageNote,
         '',
-        'Kullanıcı anlatımı:',
+        'Çevrilecek metin:',
         description.trim()
       ].join('\n');
 
@@ -1838,6 +1864,7 @@ Marka: Serkan Sevinç (erkek giyim, Çanakkale)
       setLoadingState(true, 'generate');
       try {
         const { parsed, rawText } = await callGemini(nextContents);
+        parsed.prompt = withOutfitKeepBlock(mode, parsed.prompt);
         state.conversationContents = [
           ...nextContents,
           { role: 'model', parts: [{ text: rawText }] }
@@ -1912,6 +1939,7 @@ Marka: Serkan Sevinç (erkek giyim, Çanakkale)
       setLoadingState(true, 'refine');
       try {
         const { parsed, rawText } = await callGemini(nextContents);
+        parsed.prompt = withOutfitKeepBlock(mode, parsed.prompt);
         const modelTurn = { role: 'model', parts: [{ text: rawText }] };
         state.conversationContents = [...nextContents, modelTurn];
         state.currentTurnCount += 1;
