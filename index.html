@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Higgsfield Prompt Yazıcı — Serkan Sevinç</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-subtle: #f1efe9;
+      --surface-hover: #ebe8e0;
+      --border: #dcd8ce;
+      --border-strong: #b9b3a6;
+      --text: #1c1b19;
+      --text-muted: #5c5850;
+      --accent: #1e3a5f;
+      --accent-hover: #162c49;
+      --accent-soft: #e9eff6;
+      --accent-text: #ffffff;
+      --success: #1b6b3a;
+      --success-bg: #e7f4ec;
+      --danger: #a62626;
+      --danger-bg: #fbeaea;
+      --warning: #8a5300;
+      --warning-bg: #fdf3e1;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgb(28 27 25 / 0.05);
+      --shadow-md: 0 6px 20px rgb(28 27 25 / 0.06);
+      --focus-ring: 0 0 0 3px rgb(30 58 95 / 0.28);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 1rem;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      clip-path: inset(50%);
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      white-space: nowrap;
+    }
+
+    .app-shell {
+      max-width: 1180px;
+      margin-inline: auto;
+      padding: 1.25rem 1rem 3rem;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-block-end: 1.25rem;
+      padding-block-end: 1rem;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      min-block-size: 38px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .status-pill:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .status-pill:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warning);
+      flex: none;
+    }
+
+    .status-pill[data-ready="true"] .status-dot {
+      background: var(--success);
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      border-block-end: 1px solid var(--border);
+      margin-block-end: 1.25rem;
+      scrollbar-width: none;
+    }
+
+    .tabs-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    [role="tab"] {
+      position: relative;
+      flex: none;
+      appearance: none;
+      background: transparent;
+      border: 0;
+      padding: 0.7rem 1rem;
+      min-block-size: 44px;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    [role="tab"]:hover {
+      color: var(--text);
+      background: var(--surface-subtle);
+    }
+
+    [role="tab"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    [role="tab"][aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    /* Tab panel wrappers - keep styling inside child per hidden=until-found guidance */
+    .panels-stack {
+      display: grid;
+    }
+
+    [role="tabpanel"] {
+      grid-area: 1 / 1;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.95fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 1.25rem;
+    }
+
+    .stack-md {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .stack-sm {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    /* Fieldsets & Segmented Radios */
+    fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-inline-size: 0;
+    }
+
+    legend,
+    .field-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-block-end: 0.45rem;
+      padding: 0;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 640px) {
+      .controls-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .segmented-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .pill-option {
+      position: relative;
+      flex: 1 1 auto;
+    }
+
+    .pill-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      min-block-size: 44px;
+      padding: 0.45rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .pill-label:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .pill-option input:checked + .pill-label {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .pill-option input:focus-visible + .pill-label {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Inputs & Textareas */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    textarea,
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 0.7rem 0.85rem;
+      min-block-size: 46px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea {
+      resize: vertical;
+      min-block-size: 112px;
+    }
+
+    textarea:focus-visible,
+    input[type="text"]:focus-visible,
+    input[type="password"]:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: var(--focus-ring);
+    }
+
+    textarea[aria-invalid="true"],
+    input[aria-invalid="true"] {
+      border-color: var(--danger);
+    }
+
+    .hint {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+    }
+
+    .field-error {
+      font-size: 0.85rem;
+      color: var(--danger);
+      font-weight: 500;
+      min-height: 1.2em;
+    }
+
+    /* Upload Dropzone */
+    .upload-zone {
+      position: relative;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 0.9rem 1rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .upload-zone[data-dragover="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .upload-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .upload-title {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .upload-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 0.6rem;
+      margin-block-start: 0.85rem;
+    }
+
+    .thumb-grid:empty {
+      display: none;
+    }
+
+    .thumb-item {
+      position: relative;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      aspect-ratio: 1;
+    }
+
+    .thumb-item img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .thumb-remove {
+      position: absolute;
+      inset-block-start: 4px;
+      inset-inline-end: 4px;
+      min-inline-size: 26px;
+      min-block-size: 26px;
+      padding: 0;
+      border: 1px solid rgb(255 255 255 / 0.7);
+      border-radius: 999px;
+      background: rgb(28 27 25 / 0.78);
+      color: #ffffff;
+      font-size: 0.9rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thumb-remove:hover {
+      background: var(--danger);
+    }
+
+    .thumb-remove:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-block-size: 44px;
+      min-inline-size: 44px;
+      padding: 0.55rem 1.05rem;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 0.45rem 0.7rem;
+      min-block-size: 38px;
+      font-size: 0.875rem;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .btn-sm {
+      min-block-size: 36px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    .submit-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid currentColor;
+      border-inline-end-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Alert banners */
+    .alert {
+      padding: 0.8rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      border-color: #ebc2c2;
+      color: var(--danger);
+    }
+
+    .alert-warning {
+      background: var(--warning-bg);
+      border-color: #eed4a8;
+      color: var(--warning);
+    }
+
+    .alert-success {
+      background: var(--success-bg);
+      border-color: #b7dec5;
+      color: var(--success);
+    }
+
+    /* Result card */
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 1.25rem;
+    }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-block-end: 0.75rem;
+    }
+
+    .result-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-neutral {
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+    }
+
+    .prompt-output-box {
+      position: relative;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+    }
+
+    .prompt-text {
+      margin: 0;
+      font-family: ui-SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .summary-line {
+      margin: 0.75rem 0 0;
+      padding-block-start: 0.75rem;
+      border-block-start: 1px solid var(--border);
+      font-size: 0.925rem;
+      color: var(--text-muted);
+    }
+
+    .summary-line strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Copy Button + Live Status Bubble */
+    .copy {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .copy-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-inline-size: 24px;
+      min-block-size: 38px;
+      padding: 0.4rem 0.85rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .copy-button:hover {
+      background: var(--surface-subtle);
+      border-color: var(--accent);
+    }
+
+    .copy-button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .copy-button .icon-check {
+      display: none;
+    }
+
+    .copy-button[data-copied] {
+      border-color: var(--success);
+      color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .copy-button[data-copied] .icon-copy {
+      display: none;
+    }
+
+    .copy-button[data-copied] .icon-check {
+      display: inline-block;
+    }
+
+    .copy-button[data-failed] {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .tip {
+      position: absolute;
+      inset-block-end: calc(100% + 6px);
+      inset-inline-end: 0;
+      padding: 0.25rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--text);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 500;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .copy-button[data-copied] + .tip,
+    .copy-button[data-failed] + .tip {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Refinement box */
+    .refine-form {
+      margin-block-start: 1rem;
+      padding-block-start: 1rem;
+      border-block-start: 1px solid var(--border);
+    }
+
+    .refine-row {
+      display: flex;
+      gap: 0.6rem;
+      align-items: stretch;
+    }
+
+    @media (max-width: 560px) {
+      .refine-row {
+        flex-direction: column;
+      }
+    }
+
+    /* History panel */
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-block-end: 0.75rem;
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      max-height: 680px;
+      overflow-y: auto;
+    }
+
+    .history-empty {
+      padding: 1.5rem 0.75rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      display: flex;
+      align-items: stretch;
+      gap: 0.25rem;
+    }
+
+    .history-item:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .history-item[data-active="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .history-select-btn {
+      flex: 1 1 auto;
+      min-width: 0;
+      text-align: start;
+      background: transparent;
+      border: 0;
+      padding: 0.7rem 0.8rem;
+      font: inherit;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .history-select-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      border-radius: var(--radius-md);
+    }
+
+    .history-meta-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .history-summary {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .history-snippet {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item-actions {
+      display: flex;
+      align-items: center;
+      padding-inline-end: 0.45rem;
+    }
+
+    /* Rules & Settings Panels */
+    .narrow-panel {
+      max-width: 820px;
+    }
+
+    .rules-textarea {
+      min-block-size: 360px;
+      font-family: ui-SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .password-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+
+    .status-note {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--success);
+    }
+
+    .code-inline {
+      font-family: ui-SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <h1>Higgsfield Prompt Yazıcı</h1>
+        <p class="brand-sub">Serkan Sevinç — Türkçe anlatımdan Higgsfield için hazır İngilizce görsel/video promptu</p>
+      </div>
+      <div class="header-meta">
+        <button type="button" id="api-status-pill" class="status-pill" data-ready="false">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="api-status-text">API anahtarı gerekli</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="tabs-bar" role="tablist" aria-label="Bölümler">
+      <button type="button" role="tab" id="tab-writer" aria-selected="true" tabindex="0">Prompt Yazıcı</button>
+      <button type="button" role="tab" id="tab-rules" aria-selected="false" tabindex="-1">Kurallar</button>
+      <button type="button" role="tab" id="tab-settings" aria-selected="false" tabindex="-1">Ayarlar</button>
+    </div>
+
+    <main class="panels-stack">
+      <!-- PANEL 1: PROMPT YAZICI -->
+      <div role="tabpanel" id="panel-writer" aria-labelledby="tab-writer">
+        <div class="workspace-grid">
+          <section class="stack-md" aria-label="Prompt oluşturucu">
+            <form id="prompt-form" class="card stack-md" novalidate>
+              <div class="controls-row">
+                <fieldset>
+                  <legend>Mod</legend>
+                  <div class="segmented-group" id="mode-group">
+                    <div class="pill-option">
+                      <input type="radio" id="mode-image" name="mode" value="image" class="visually-hidden" checked>
+                      <label for="mode-image" class="pill-label">Görsel</label>
+                    </div>
+                    <div class="pill-option">
+                      <input type="radio" id="mode-t2v" name="mode" value="text-to-video" class="visually-hidden">
+                      <label for="mode-t2v" class="pill-label">Video (metinden)</label>
+                    </div>
+                    <div class="pill-option">
+                      <input type="radio" id="mode-i2v" name="mode" value="image-to-video" class="visually-hidden">
+                      <label for="mode-i2v" class="pill-label">Video (görselden)</label>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Oran</legend>
+                  <div class="segmented-group" id="ratio-group">
+                    <div class="pill-option">
+                      <input type="radio" id="ratio-4-5" name="ratio" value="4:5" class="visually-hidden" checked>
+                      <label for="ratio-4-5" class="pill-label">4:5</label>
+                    </div>
+                    <div class="pill-option">
+                      <input type="radio" id="ratio-9-16" name="ratio" value="9:16" class="visually-hidden">
+                      <label for="ratio-9-16" class="pill-label">9:16</label>
+                    </div>
+                    <div class="pill-option">
+                      <input type="radio" id="ratio-1-1" name="ratio" value="1:1" class="visually-hidden">
+                      <label for="ratio-1-1" class="pill-label">1:1</label>
+                    </div>
+                    <div class="pill-option">
+                      <input type="radio" id="ratio-16-9" name="ratio" value="16:9" class="visually-hidden">
+                      <label for="ratio-16-9" class="pill-label">16:9</label>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <div class="field-group">
+                <label for="user-description" class="field-label">Türkçe anlatım</label>
+                <textarea
+                  id="user-description"
+                  name="description"
+                  rows="4"
+                  required
+                  aria-describedby="description-hint description-error"
+                  placeholder="Örn: Lacivert kaşe kaban giymiş 50 yaşında bir adam, akşamüstü Çanakkale kordonunda yürüyor."
+                ></textarea>
+                <div class="hint" id="description-hint">Kısayol: <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> ile gönderebilirsiniz.</div>
+                <div class="field-error" id="description-error" role="alert"></div>
+              </div>
+
+              <div class="upload-zone" id="upload-zone">
+                <div class="upload-header">
+                  <div class="upload-title">
+                    <span class="field-label" style="margin-block-end: 0;">Ürün / referans fotoğrafı (isteğe bağlı)</span>
+                    <span class="hint">Birden çok fotoğraf seçebilir, sürükleyebilir veya yapıştırabilirsiniz.</span>
+                  </div>
+                  <div class="upload-actions">
+                    <input type="file" id="image-input" accept="image/*" multiple class="visually-hidden">
+                    <button type="button" id="select-images-btn" class="btn btn-secondary btn-sm">Fotoğraf ekle</button>
+                    <button type="button" id="clear-images-btn" class="btn btn-ghost btn-sm" hidden>Temizle</button>
+                  </div>
+                </div>
+                <div class="thumb-grid" id="thumb-grid" aria-live="polite"></div>
+              </div>
+
+              <div id="form-alert" class="alert alert-error" role="alert" hidden>
+                <span id="form-alert-text"></span>
+                <button type="button" id="go-settings-btn" class="btn btn-secondary btn-sm" hidden>Ayarlar’a git</button>
+              </div>
+
+              <div class="submit-row">
+                <span class="hint" id="model-caption">Model: <code class="code-inline" id="model-name-label"></code></span>
+                <button type="submit" id="generate-btn" class="btn btn-primary">Prompt yaz</button>
+              </div>
+            </form>
+
+            <!-- RESULT CARD -->
+            <section class="result-card" id="result-section" aria-label="Üretilen prompt" hidden>
+              <div class="result-header">
+                <div class="result-badges">
+                  <h2 id="result-heading">Higgsfield Promptu</h2>
+                  <span class="badge" id="result-mode-badge"></span>
+                  <span class="badge badge-neutral" id="result-ratio-badge"></span>
+                  <span class="badge badge-neutral" id="result-turn-badge"></span>
+                </div>
+                <span class="copy">
+                  <button type="button" id="copy-result-btn" class="copy-button" command="--copy" commandfor="result-prompt" aria-label="İngilizce promptu kopyala">
+                    <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>Kopyala</span>
+                  </button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+
+              <div class="prompt-output-box">
+                <p class="prompt-text" id="result-prompt"></p>
+                <p class="summary-line"><strong>Özet:</strong> <span id="result-summary"></span></p>
+              </div>
+
+              <form id="refine-form" class="refine-form stack-sm" novalidate>
+                <label for="refine-input" class="field-label">Düzeltme (aynı sohbetin devamı olarak gönderilir)</label>
+                <div class="refine-row">
+                  <input
+                    type="text"
+                    id="refine-input"
+                    name="refinement"
+                    placeholder="Örn: ışığı akşama çek, kamerayı biraz daha yaklaştır"
+                    aria-describedby="refine-error"
+                  >
+                  <button type="submit" id="refine-btn" class="btn btn-secondary">Düzelt</button>
+                </div>
+                <div class="field-error" id="refine-error" role="alert"></div>
+              </form>
+            </section>
+          </section>
+
+          <!-- HISTORY SIDEBAR -->
+          <aside class="card stack-sm" aria-label="Prompt geçmişi">
+            <div class="history-header">
+              <h2>Geçmiş <span class="hint" id="history-count">(0/50)</span></h2>
+              <button type="button" id="clear-history-btn" class="btn btn-ghost btn-sm" hidden>Tümünü sil</button>
+            </div>
+            <ul class="history-list" id="history-list"></ul>
+          </aside>
+        </div>
+      </div>
+
+      <!-- PANEL 2: KURALLAR -->
+      <div role="tabpanel" id="panel-rules" aria-labelledby="tab-rules" hidden="until-found">
+        <div class="card narrow-panel stack-md">
+          <div>
+            <h2>Sistem Talimatı (Kurallar)</h2>
+            <p class="hint" style="margin: 0.3rem 0 0;">Bu talimat her Gemini isteğinde sistem kuralı olarak gönderilir. Değişiklikler tarayıcınızda saklanır.</p>
+          </div>
+
+          <div class="field-group">
+            <label for="rules-textarea" class="field-label">Gemini sistem talimatı</label>
+            <textarea id="rules-textarea" class="rules-textarea"></textarea>
+          </div>
+
+          <div class="actions-bar">
+            <button type="button" id="save-rules-btn" class="btn btn-primary">Kuralları kaydet</button>
+            <button type="button" id="reset-rules-btn" class="btn btn-secondary">Varsayılana sıfırla</button>
+            <span id="rules-status" class="status-note" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: AYARLAR -->
+      <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden="until-found">
+        <div class="card narrow-panel stack-md">
+          <div>
+            <h2>Gemini API Ayarları</h2>
+            <p class="hint" style="margin: 0.3rem 0 0;">API anahtarınız yalnızca bu tarayıcının <code class="code-inline">localStorage</code> alanında saklanır, koda gömülmez.</p>
+          </div>
+
+          <form id="settings-form" class="stack-md" novalidate>
+            <div class="field-group">
+              <label for="api-key-input" class="field-label">Gemini API Anahtarı</label>
+              <div class="password-row">
+                <input
+                  type="password"
+                  id="api-key-input"
+                  name="apiKey"
+                  placeholder="AIza..."
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  aria-describedby="api-key-hint"
+                >
+                <button type="button" id="toggle-key-btn" class="btn btn-secondary" aria-pressed="false" aria-label="Anahtarı göster">Göster</button>
+              </div>
+              <span class="hint" id="api-key-hint">Google AI Studio üzerinden aldığınız Gemini API anahtarını girin.</span>
+            </div>
+
+            <div class="actions-bar">
+              <button type="submit" class="btn btn-primary">Anahtarı kaydet</button>
+              <button type="button" id="clear-key-btn" class="btn btn-secondary">Anahtarı sil</button>
+              <span id="settings-status" class="status-note" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // MODEL SABİTİ — Güncel Gemini Flash modelini buradan değiştirebilirsiniz
+    // =========================================================================
+    const GEMINI_MODEL = 'gemini-3.8-flash';
+
+    const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+    const MAX_HISTORY = 50;
+    const REQUEST_TIMEOUT_MS = 60_000;
+
+    const STORAGE_KEYS = {
+      apiKey: 'higgsfield_prompt_writer_api_key',
+      rules: 'higgsfield_prompt_writer_rules',
+      history: 'higgsfield_prompt_writer_history',
+    };
+
+    const MODE_META = {
+      'image': { label: 'Görsel', defaultRatio: '4:5', kind: 'image' },
+      'text-to-video': { label: 'Video (metinden)', defaultRatio: '9:16', kind: 'video' },
+      'image-to-video': { label: 'Video (görselden)', defaultRatio: '9:16', kind: 'video' },
+    };
+
+    const DEFAULT_SYSTEM_RULES = `Sen Higgsfield için prompt yazan bir yardımcısın. Kullanıcı Türkçe yazar, sen İngilizce prompt yazarsın.
+- Kelime kelime çevirme, görsel prompt olarak yaz: özne, kıyafet (kumaş, renk, kesim, doku), mekân, ışık, kamera (çekim ölçeği, açı, lens), renk paleti.
+- Video (metinden) modunda bunlara ek olarak hareketi, kamera hareketini, süreyi ve sahne sırasını yaz.
+- Video (görselden) modunda görselde zaten görünen şeyleri yeniden tarif etme. Yalnız hareketi, kamera hareketini ve neyin sabit kalacağını yaz.
+- Referans fotoğraf varsa ürünü birebir koru: renk, desen, yaka, düğme ve cep değişmez. Yalnız ortam ve model değişir.
+- Kullanıcı istemedikçe görselin içine yazı, logo ya da fiyat koyma.
+- "ozet" alanına promptun tek satırlık Türkçe özetini yaz.
+
+Marka: Serkan Sevinç (erkek giyim, Çanakkale)
+- Yalnız casual ürün kullanılır: triko, spor ceket, ceket, kaban. Takım elbise, damatlık ve smokin kullanılmaz.
+- Model 35–64 yaş arası bir erkek olsun, ağırlık 45–54 yaşta. Doğal ve bakımlı, ama podyum mankeni gibi değil.
+- Ceket ve kabanda omzun oturuşu net görünsün.
+- WhatsApp hiçbir yerde geçmez.
+- Kullanıcı açıkça "organik" demedikçe ürünü almış ya da denemiş gibi konuşan UGC veya müşteri yorumu videosu yazma.`;
+
+    const RESPONSE_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        prompt: {
+          type: 'STRING',
+          description: 'Higgsfield için hazır, akıcı ve detaylı İngilizce prompt.'
+        },
+        ozet: {
+          type: 'STRING',
+          description: 'Promptun tek satırlık Türkçe özeti.'
+        }
+      },
+      required: ['prompt', 'ozet']
+    };
+
+    // =========================================================================
+    // DURUM (STATE)
+    // =========================================================================
+    const state = {
+      attachedImages: [], // { id, name, mimeType, data, previewUrl }
+      conversationContents: [], // Gemini multi-turn contents array
+      currentTurnCount: 0,
+      currentMode: 'image',
+      currentRatio: '4:5',
+      lastModeKind: 'image',
+      activeHistoryId: null,
+      isSubmitting: false,
+      history: [],
+    };
+
+    // =========================================================================
+    // DOM REFERANSLARI
+    // =========================================================================
+    const el = {
+      apiStatusPill: document.getElementById('api-status-pill'),
+      apiStatusText: document.getElementById('api-status-text'),
+      tabs: [...document.querySelectorAll('[role="tab"]')],
+      panels: [...document.querySelectorAll('[role="tabpanel"]')],
+      promptForm: document.getElementById('prompt-form'),
+      modeInputs: [...document.querySelectorAll('input[name="mode"]')],
+      ratioInputs: [...document.querySelectorAll('input[name="ratio"]')],
+      userDescription: document.getElementById('user-description'),
+      descriptionError: document.getElementById('description-error'),
+      uploadZone: document.getElementById('upload-zone'),
+      imageInput: document.getElementById('image-input'),
+      selectImagesBtn: document.getElementById('select-images-btn'),
+      clearImagesBtn: document.getElementById('clear-images-btn'),
+      thumbGrid: document.getElementById('thumb-grid'),
+      formAlert: document.getElementById('form-alert'),
+      formAlertText: document.getElementById('form-alert-text'),
+      goSettingsBtn: document.getElementById('go-settings-btn'),
+      modelNameLabel: document.getElementById('model-name-label'),
+      generateBtn: document.getElementById('generate-btn'),
+      resultSection: document.getElementById('result-section'),
+      resultModeBadge: document.getElementById('result-mode-badge'),
+      resultRatioBadge: document.getElementById('result-ratio-badge'),
+      resultTurnBadge: document.getElementById('result-turn-badge'),
+      resultPrompt: document.getElementById('result-prompt'),
+      resultSummary: document.getElementById('result-summary'),
+      copyResultBtn: document.getElementById('copy-result-btn'),
+      refineForm: document.getElementById('refine-form'),
+      refineInput: document.getElementById('refine-input'),
+      refineBtn: document.getElementById('refine-btn'),
+      refineError: document.getElementById('refine-error'),
+      historyList: document.getElementById('history-list'),
+      historyCount: document.getElementById('history-count'),
+      clearHistoryBtn: document.getElementById('clear-history-btn'),
+      rulesTextarea: document.getElementById('rules-textarea'),
+      saveRulesBtn: document.getElementById('save-rules-btn'),
+      resetRulesBtn: document.getElementById('reset-rules-btn'),
+      rulesStatus: document.getElementById('rules-status'),
+      settingsForm: document.getElementById('settings-form'),
+      apiKeyInput: document.getElementById('api-key-input'),
+      toggleKeyBtn: document.getElementById('toggle-key-btn'),
+      clearKeyBtn: document.getElementById('clear-key-btn'),
+      settingsStatus: document.getElementById('settings-status'),
+    };
+
+    // =========================================================================
+    // DEPOLAMA YARDIMCILARI
+    // =========================================================================
+    function getApiKey() {
+      return (localStorage.getItem(STORAGE_KEYS.apiKey) || '').trim();
+    }
+
+    function saveApiKey(key) {
+      const cleaned = key.trim();
+      if (cleaned) {
+        localStorage.setItem(STORAGE_KEYS.apiKey, cleaned);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.apiKey);
+      }
+      updateApiKeyStatusUI();
+    }
+
+    function getRules() {
+      return localStorage.getItem(STORAGE_KEYS.rules) || DEFAULT_SYSTEM_RULES;
+    }
+
+    function saveRules(text) {
+      localStorage.setItem(STORAGE_KEYS.rules, text);
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.history);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.slice(0, MAX_HISTORY) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persistHistory(items) {
+      const trimmed = items.slice(0, MAX_HISTORY);
+      state.history = trimmed;
+      try {
+        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(trimmed));
+      } catch {
+        // Quota aşılırsa en eski kayıtları azaltarak tekrar dene
+        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(trimmed.slice(0, 20)));
+      }
+      renderHistory();
+    }
+
+    function updateApiKeyStatusUI() {
+      const hasKey = Boolean(getApiKey());
+      el.apiStatusPill.dataset.ready = hasKey ? 'true' : 'false';
+      el.apiStatusText.textContent = hasKey ? 'API anahtarı hazır' : 'API anahtarı gerekli';
+    }
+
+    // =========================================================================
+    // SEKMELER (TABS)
+    // =========================================================================
+    function activateTab(targetTab, focusTab = false) {
+      for (const tab of el.tabs) {
+        const selected = tab === targetTab;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        const panel = el.panels.find((p) => p.getAttribute('aria-labelledby') === tab.id);
+        if (panel) {
+          if (selected) {
+            panel.removeAttribute('hidden');
+          } else {
+            panel.setAttribute('hidden', 'until-found');
+          }
+        }
+      }
+      if (focusTab) {
+        targetTab.focus();
+      }
+    }
+
+    for (const tab of el.tabs) {
+      tab.addEventListener('click', () => activateTab(tab));
+      tab.addEventListener('keydown', (event) => {
+        const idx = el.tabs.indexOf(tab);
+        let nextIdx = null;
+        if (event.key === 'ArrowRight') nextIdx = (idx + 1) % el.tabs.length;
+        else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + el.tabs.length) % el.tabs.length;
+        else if (event.key === 'Home') nextIdx = 0;
+        else if (event.key === 'End') nextIdx = el.tabs.length - 1;
+        if (nextIdx !== null) {
+          event.preventDefault();
+          activateTab(el.tabs[nextIdx], true);
+        }
+      });
+    }
+
+    for (const panel of el.panels) {
+      panel.addEventListener('beforematch', () => {
+        const matchingTab = el.tabs.find((t) => t.id === panel.getAttribute('aria-labelledby'));
+        if (matchingTab) activateTab(matchingTab);
+      });
+    }
+
+    el.apiStatusPill.addEventListener('click', () => {
+      activateTab(document.getElementById('tab-settings'));
+      el.apiKeyInput.focus();
+    });
+
+    el.goSettingsBtn.addEventListener('click', () => {
+      activateTab(document.getElementById('tab-settings'));
+      el.apiKeyInput.focus();
+    });
+
+    // =========================================================================
+    // KOPYALAMA (MODERN COPY-BUTTON + FILE:// FALLBACK)
+    // =========================================================================
+    const copyTimers = new WeakMap();
+    let lastCopyMessage = '';
+
+    function legacyCopy(text) {
+      const previousFocus = document.activeElement;
+      const field = Object.assign(document.createElement('textarea'), { value: text });
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+      document.body.append(field);
+      field.select();
+      try {
+        return document.execCommand('copy');
+      } finally {
+        field.remove();
+        previousFocus?.focus({ preventScroll: true });
+      }
+    }
+
+    function reportCopyStatus(button, ok) {
+      const tip = button.nextElementSibling;
+      clearTimeout(copyTimers.get(button));
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+
+      let message = ok ? 'Kopyalandı' : 'Kopyalanamadı';
+      if (message === lastCopyMessage) message += '\u00A0';
+      lastCopyMessage = message;
+
+      tip.textContent = '';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => {
+        tip.textContent = message;
+      });
+
+      copyTimers.set(button, setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        tip.textContent = '';
+      }, 2000));
+    }
+
+    async function copyFromElement(button, target) {
+      const text = target.matches('input, textarea') ? target.value : target.innerText.trim();
+      if (!text) return;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else if (!legacyCopy(text)) {
+          throw new Error('Copy failed');
+        }
+        reportCopyStatus(button, true);
+      } catch {
+        if (legacyCopy(text)) {
+          reportCopyStatus(button, true);
+        } else {
+          reportCopyStatus(button, false);
+        }
+      }
+    }
+
+    document.addEventListener('command', (event) => {
+      if (event.command === '--copy') {
+        copyFromElement(event.source, event.target);
+      }
+    }, true);
+
+    if (!('CommandEvent' in window)) {
+      document.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        const button = event.target.closest('button[command="--copy"]');
+        if (!button) return;
+        const target = document.getElementById(button.getAttribute('commandfor'));
+        if (target) copyFromElement(button, target);
+      });
+    }
+
+    // =========================================================================
+    // MOD VE ORAN SEÇİMİ
+    // =========================================================================
+    function getSelectedMode() {
+      return el.modeInputs.find((i) => i.checked)?.value || 'image';
+    }
+
+    function getSelectedRatio() {
+      return el.ratioInputs.find((i) => i.checked)?.value || '4:5';
+    }
+
+    function setSelectedMode(modeValue) {
+      for (const input of el.modeInputs) {
+        input.checked = input.value === modeValue;
+      }
+      state.currentMode = modeValue;
+      state.lastModeKind = MODE_META[modeValue]?.kind || 'image';
+    }
+
+    function setSelectedRatio(ratioValue) {
+      for (const input of el.ratioInputs) {
+        input.checked = input.value === ratioValue;
+      }
+      state.currentRatio = ratioValue;
+    }
+
+    for (const input of el.modeInputs) {
+      input.addEventListener('change', () => {
+        const meta = MODE_META[input.value];
+        if (!meta) return;
+        state.currentMode = input.value;
+        // Görsel <-> Video geçişlerinde varsayılan oranı uygula
+        if (meta.kind !== state.lastModeKind) {
+          setSelectedRatio(meta.defaultRatio);
+          state.lastModeKind = meta.kind;
+        }
+      });
+    }
+
+    for (const input of el.ratioInputs) {
+      input.addEventListener('change', () => {
+        state.currentRatio = input.value;
+      });
+    }
+
+    // =========================================================================
+    // FOTOĞRAF YÜKLEME VE ÖNİZLEME
+    // =========================================================================
+    function readImageAsInlinePart(file) {
+      return new Promise((resolve, reject) => {
+        const supportedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error(`${file.name} okunamadı.`));
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1800;
+            const needsResize = img.naturalWidth > maxDim || img.naturalHeight > maxDim || !supportedTypes.includes(file.type) || file.size > 3_500_000;
+            if (!needsResize && supportedTypes.includes(file.type)) {
+              const base64 = dataUrl.split(',')[1] || '';
+              resolve({
+                id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+                name: file.name,
+                mimeType: file.type || 'image/jpeg',
+                data: base64,
+                previewUrl: dataUrl,
+              });
+              return;
+            }
+            // Büyük görselleri detay kaybı olmadan JPEG olarak ölçekle
+            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            resolve({
+              id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+              name: file.name,
+              mimeType: 'image/jpeg',
+              data: resizedDataUrl.split(',')[1] || '',
+              previewUrl: resizedDataUrl,
+            });
+          };
+          img.onerror = () => {
+            // Canvas decode başarısızsa (ör. HEIC), destekleniyorsa ham base64 gönder
+            const base64 = dataUrl.split(',')[1] || '';
+            resolve({
+              id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+              name: file.name,
+              mimeType: file.type || 'image/jpeg',
+              data: base64,
+              previewUrl: dataUrl,
+            });
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addImageFiles(fileList) {
+      const files = [...fileList].filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+      if (!files.length) return;
+      hideFormAlert();
+      try {
+        const processed = await Promise.all(files.map(readImageAsInlinePart));
+        state.attachedImages = [...state.attachedImages, ...processed];
+        renderThumbnails();
+      } catch (err) {
+        showFormAlert(err.message || 'Fotoğraf yüklenirken bir hata oluştu.');
+      }
+    }
+
+    function renderThumbnails() {
+      const nodes = state.attachedImages.map((item) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'thumb-item';
+
+        const img = document.createElement('img');
+        img.src = item.previewUrl;
+        img.alt = item.name || 'Referans ürün fotoğrafı';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'thumb-remove';
+        removeBtn.setAttribute('aria-label', `${item.name || 'Fotoğraf'} kaldır`);
+        removeBtn.textContent = '×';
+        removeBtn.addEventListener('click', () => {
+          state.attachedImages = state.attachedImages.filter((x) => x.id !== item.id);
+          renderThumbnails();
+        });
+
+        wrapper.append(img, removeBtn);
+        return wrapper;
+      });
+
+      el.thumbGrid.replaceChildren(...nodes);
+      el.clearImagesBtn.hidden = state.attachedImages.length === 0;
+    }
+
+    el.selectImagesBtn.addEventListener('click', () => el.imageInput.click());
+    el.imageInput.addEventListener('change', (e) => {
+      if (e.target.files?.length) addImageFiles(e.target.files);
+      e.target.value = '';
+    });
+    el.clearImagesBtn.addEventListener('click', () => {
+      state.attachedImages = [];
+      renderThumbnails();
+    });
+
+    el.uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      el.uploadZone.dataset.dragover = 'true';
+    });
+    el.uploadZone.addEventListener('dragleave', () => {
+      delete el.uploadZone.dataset.dragover;
+    });
+    el.uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      delete el.uploadZone.dataset.dragover;
+      if (e.dataTransfer?.files?.length) addImageFiles(e.dataTransfer.files);
+    });
+
+    document.addEventListener('paste', (e) => {
+      const files = e.clipboardData?.files;
+      if (files?.length) {
+        const hasImage = [...files].some((f) => f.type.startsWith('image/'));
+        if (hasImage) addImageFiles(files);
+      }
+    });
+
+    // =========================================================================
+    // GEMINI API ÇAĞRISI
+    // =========================================================================
+    function showFormAlert(message, offerSettings = false) {
+      el.formAlertText.textContent = message;
+      el.goSettingsBtn.hidden = !offerSettings;
+      el.formAlert.hidden = false;
+    }
+
+    function hideFormAlert() {
+      el.formAlert.hidden = true;
+      el.formAlertText.textContent = '';
+      el.goSettingsBtn.hidden = true;
+    }
+
+    function parseGeminiJsonText(rawText) {
+      const cleaned = rawText
+        .trim()
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+      const parsed = JSON.parse(cleaned);
+      if (!parsed || typeof parsed.prompt !== 'string' || typeof parsed.ozet !== 'string') {
+        throw new Error('Model beklenen JSON biçimini döndürmedi.');
+      }
+      return {
+        prompt: parsed.prompt.trim(),
+        ozet: parsed.ozet.trim(),
+      };
+    }
+
+    async function callGemini(contents) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        const err = new Error('Devam etmek için önce Ayarlar sekmesinden Gemini API anahtarınızı girin.');
+        err.needsApiKey = true;
+        throw err;
+      }
+
+      const systemText = getRules().trim() || DEFAULT_SYSTEM_RULES;
+
+      const payload = {
+        system_instruction: {
+          parts: [{ text: systemText }]
+        },
+        contents,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: RESPONSE_SCHEMA,
+          temperature: 0.7,
+        }
+      };
+
+      let response;
+      try {
+        response = await fetch(GEMINI_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+      } catch (networkErr) {
+        if (networkErr instanceof DOMException && networkErr.name === 'TimeoutError') {
+          throw new Error('İstek zaman aşımına uğradı. Lütfen tekrar deneyin.');
+        }
+        throw new Error('Gemini API’ye bağlanılamadı. İnternet bağlantınızı veya tarayıcı ağ erişimini kontrol edin.');
+      }
+
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error(`Beklenmeyen sunucu yanıtı (HTTP ${response.status}).`);
+      }
+
+      if (!response.ok) {
+        const apiMsg = data?.error?.message || `HTTP ${response.status}`;
+        if (response.status === 400 || response.status === 401 || response.status === 403) {
+          const err = new Error(`API anahtarı veya yetki hatası: ${apiMsg}`);
+          err.needsApiKey = true;
+          throw err;
+        }
+        throw new Error(`Gemini API hatası: ${apiMsg}`);
+      }
+
+      const candidate = data?.candidates?.[0];
+      const textPart = candidate?.content?.parts?.find((p) => typeof p.text === 'string')?.text;
+      if (!textPart) {
+        const finishReason = candidate?.finishReason ? ` (${candidate.finishReason})` : '';
+        throw new Error(`Modelden geçerli bir yanıt alınamadı${finishReason}.`);
+      }
+
+      return {
+        parsed: parseGeminiJsonText(textPart),
+        rawText: textPart,
+      };
+    }
+
+    function buildInitialUserParts(description, mode, ratio, images) {
+      const modeLabel = MODE_META[mode]?.label || mode;
+      const imageNote = images.length > 0
+        ? `Referans ürün fotoğrafı sayısı: ${images.length}. Fotoğraflardaki ürünün rengini, kumaş dokusunu, yakasını, düğmelerini, ceplerini ve kesimini dikkatle inceleyip prompta birebir aktar.`
+        : 'Referans fotoğraf eklenmedi.';
+
+      const textPrompt = [
+        `Mod: ${modeLabel}`,
+        `Oran (aspect ratio): ${ratio}`,
+        imageNote,
+        '',
+        'Kullanıcı anlatımı:',
+        description.trim()
+      ].join('\n');
+
+      const parts = [{ text: textPrompt }];
+      for (const img of images) {
+        parts.push({
+          inline_data: {
+            mime_type: img.mimeType,
+            data: img.data,
+          }
+        });
+      }
+      return parts;
+    }
+
+    function buildTextOnlyUserTurn(description, mode, ratio, imageCount) {
+      const modeLabel = MODE_META[mode]?.label || mode;
+      return {
+        role: 'user',
+        parts: [{
+          text: `Mod: ${modeLabel}\nOran: ${ratio}\nReferans fotoğraf sayısı: ${imageCount}\n\nKullanıcı anlatımı:\n${description.trim()}`
+        }]
+      };
+    }
+
+    function setLoadingState(loading, source = 'generate') {
+      state.isSubmitting = loading;
+      el.generateBtn.disabled = loading;
+      el.refineBtn.disabled = loading;
+
+      if (loading && source === 'generate') {
+        el.generateBtn.replaceChildren(createSpinner(), document.createTextNode('Yazılıyor...'));
+      } else {
+        el.generateBtn.textContent = 'Prompt yaz';
+      }
+
+      if (loading && source === 'refine') {
+        el.refineBtn.replaceChildren(createSpinner(), document.createTextNode('Düzeltiliyor...'));
+      } else {
+        el.refineBtn.textContent = 'Düzelt';
+      }
+    }
+
+    function createSpinner() {
+      const span = document.createElement('span');
+      span.className = 'spinner';
+      span.setAttribute('aria-hidden', 'true');
+      return span;
+    }
+
+    function renderResult({ prompt, ozet, mode, ratio, turnCount }) {
+      el.resultPrompt.textContent = prompt;
+      el.resultSummary.textContent = ozet;
+      el.resultModeBadge.textContent = MODE_META[mode]?.label || mode;
+      el.resultRatioBadge.textContent = ratio;
+      el.resultTurnBadge.textContent = turnCount > 1 ? `${turnCount}. sürüm (düzeltme)` : '1. sürüm';
+      el.resultSection.hidden = false;
+    }
+
+    // =========================================================================
+    // FORM GÖNDERİMİ (YENİ PROMPT VE DÜZELTME)
+    // =========================================================================
+    async function handleGenerateSubmit() {
+      if (state.isSubmitting) return;
+      hideFormAlert();
+      el.descriptionError.textContent = '';
+      el.userDescription.removeAttribute('aria-invalid');
+
+      const description = el.userDescription.value.trim();
+      if (!description) {
+        el.descriptionError.textContent = 'Lütfen Türkçe bir anlatım yazın.';
+        el.userDescription.setAttribute('aria-invalid', 'true');
+        el.userDescription.focus();
+        return;
+      }
+
+      const mode = getSelectedMode();
+      const ratio = getSelectedRatio();
+      const userParts = buildInitialUserParts(description, mode, ratio, state.attachedImages);
+      const nextContents = [{ role: 'user', parts: userParts }];
+
+      setLoadingState(true, 'generate');
+      try {
+        const { parsed, rawText } = await callGemini(nextContents);
+        state.conversationContents = [
+          ...nextContents,
+          { role: 'model', parts: [{ text: rawText }] }
+        ];
+        state.currentTurnCount = 1;
+        state.currentMode = mode;
+        state.currentRatio = ratio;
+
+        const entry = {
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          timestamp: Date.now(),
+          mode,
+          ratio,
+          description,
+          imageCount: state.attachedImages.length,
+          prompt: parsed.prompt,
+          ozet: parsed.ozet,
+          turnCount: 1,
+          // localStorage kotasını korumak için geçmişte yalnızca metin konuşması saklanır
+          textConversation: [
+            buildTextOnlyUserTurn(description, mode, ratio, state.attachedImages.length),
+            { role: 'model', parts: [{ text: rawText }] }
+          ]
+        };
+
+        state.activeHistoryId = entry.id;
+        persistHistory([entry, ...state.history]);
+        renderResult({ ...parsed, mode, ratio, turnCount: 1 });
+        el.refineInput.value = '';
+        el.refineError.textContent = '';
+      } catch (err) {
+        showFormAlert(err.message || 'Bir hata oluştu.', Boolean(err.needsApiKey));
+      } finally {
+        setLoadingState(false);
+      }
+    }
+
+    async function handleRefineSubmit() {
+      if (state.isSubmitting) return;
+      hideFormAlert();
+      el.refineError.textContent = '';
+      el.refineInput.removeAttribute('aria-invalid');
+
+      const refinement = el.refineInput.value.trim();
+      if (!refinement) {
+        el.refineError.textContent = 'Lütfen yapmak istediğiniz değişikliği yazın.';
+        el.refineInput.setAttribute('aria-invalid', 'true');
+        el.refineInput.focus();
+        return;
+      }
+
+      if (!state.conversationContents.length) {
+        el.refineError.textContent = 'Önce bir prompt oluşturun veya geçmişten seçin.';
+        return;
+      }
+
+      const mode = getSelectedMode();
+      const ratio = getSelectedRatio();
+      const refineTurn = {
+        role: 'user',
+        parts: [{
+          text: [
+            `Mevcut Mod: ${MODE_META[mode]?.label || mode} | Oran: ${ratio}`,
+            `Düzeltme isteği: ${refinement}`,
+            'Önceki promptu temel al. Yalnızca istenen değişikliği uygula; diğer tüm öğeleri (kıyafet detayları, karakter, mekân, kamera, kurallar) koru ve güncel JSON döndür.'
+          ].join('\n')
+        }]
+      };
+
+      const nextContents = [...state.conversationContents, refineTurn];
+
+      setLoadingState(true, 'refine');
+      try {
+        const { parsed, rawText } = await callGemini(nextContents);
+        const modelTurn = { role: 'model', parts: [{ text: rawText }] };
+        state.conversationContents = [...nextContents, modelTurn];
+        state.currentTurnCount += 1;
+
+        const activeEntry = state.history.find((h) => h.id === state.activeHistoryId);
+        const nextEntry = {
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          timestamp: Date.now(),
+          mode,
+          ratio,
+          description: `${activeEntry?.description || el.userDescription.value.trim()} — [Düzeltme: ${refinement}]`,
+          imageCount: activeEntry?.imageCount ?? state.attachedImages.length,
+          prompt: parsed.prompt,
+          ozet: parsed.ozet,
+          turnCount: state.currentTurnCount,
+          textConversation: [
+            ...(activeEntry?.textConversation || []),
+            refineTurn,
+            modelTurn
+          ]
+        };
+
+        state.activeHistoryId = nextEntry.id;
+        persistHistory([nextEntry, ...state.history]);
+        renderResult({ ...parsed, mode, ratio, turnCount: state.currentTurnCount });
+        el.refineInput.value = '';
+      } catch (err) {
+        showFormAlert(err.message || 'Düzeltme sırasında bir hata oluştu.', Boolean(err.needsApiKey));
+      } finally {
+        setLoadingState(false);
+      }
+    }
+
+    el.promptForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleGenerateSubmit();
+    });
+
+    el.refineForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleRefineSubmit();
+    });
+
+    el.userDescription.addEventListener('input', () => {
+      if (el.descriptionError.textContent) {
+        el.descriptionError.textContent = '';
+        el.userDescription.removeAttribute('aria-invalid');
+      }
+    });
+
+    el.refineInput.addEventListener('input', () => {
+      if (el.refineError.textContent) {
+        el.refineError.textContent = '';
+        el.refineInput.removeAttribute('aria-invalid');
+      }
+    });
+
+    el.userDescription.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        handleGenerateSubmit();
+      }
+    });
+
+    // =========================================================================
+    // GEÇMİŞ (HISTORY)
+    // =========================================================================
+    function formatTimestamp(ts) {
+      try {
+        return new Intl.DateTimeFormat('tr-TR', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(ts));
+      } catch {
+        return '';
+      }
+    }
+
+    function loadHistoryEntry(entry) {
+      state.activeHistoryId = entry.id;
+      setSelectedMode(entry.mode || 'image');
+      setSelectedRatio(entry.ratio || '4:5');
+      el.userDescription.value = entry.description || '';
+      state.currentTurnCount = entry.turnCount || 1;
+      state.conversationContents = Array.isArray(entry.textConversation) && entry.textConversation.length
+        ? structuredClone(entry.textConversation)
+        : [
+            buildTextOnlyUserTurn(entry.description || '', entry.mode || 'image', entry.ratio || '4:5', entry.imageCount || 0),
+            { role: 'model', parts: [{ text: JSON.stringify({ prompt: entry.prompt, ozet: entry.ozet }) }] }
+          ];
+
+      renderResult({
+        prompt: entry.prompt,
+        ozet: entry.ozet,
+        mode: entry.mode || 'image',
+        ratio: entry.ratio || '4:5',
+        turnCount: state.currentTurnCount,
+      });
+      renderHistory();
+      hideFormAlert();
+    }
+
+    function renderHistory() {
+      el.historyCount.textContent = `(${state.history.length}/${MAX_HISTORY})`;
+      el.clearHistoryBtn.hidden = state.history.length === 0;
+
+      if (!state.history.length) {
+        const emptyLi = document.createElement('li');
+        emptyLi.className = 'history-empty';
+        emptyLi.textContent = 'Henüz kaydedilmiş prompt yok. İlk promptu yazdığınızda burada listelenir.';
+        el.historyList.replaceChildren(emptyLi);
+        return;
+      }
+
+      const items = state.history.map((entry) => {
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        li.dataset.active = String(entry.id === state.activeHistoryId);
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'history-select-btn';
+        selectBtn.addEventListener('click', () => loadHistoryEntry(entry));
+
+        const meta = document.createElement('span');
+        meta.className = 'history-meta-line';
+        const modeText = MODE_META[entry.mode]?.label || entry.mode;
+        meta.textContent = `${modeText} · ${entry.ratio} · ${formatTimestamp(entry.timestamp)}`;
+
+        const summary = document.createElement('span');
+        summary.className = 'history-summary';
+        summary.textContent = entry.ozet || entry.description;
+
+        const snippet = document.createElement('span');
+        snippet.className = 'history-snippet';
+        snippet.textContent = entry.prompt;
+
+        selectBtn.append(meta, summary, snippet);
+
+        const actions = document.createElement('div');
+        actions.className = 'history-item-actions';
+
+        const copySpan = document.createElement('span');
+        copySpan.className = 'copy';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'copy-button btn-sm';
+        copyBtn.setAttribute('aria-label', `${entry.ozet || 'Prompt'} kopyala`);
+        copyBtn.textContent = 'Kopyala';
+        copyBtn.addEventListener('click', async () => {
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(entry.prompt);
+            } else if (!legacyCopy(entry.prompt)) {
+              throw new Error('Copy failed');
+            }
+            reportCopyStatus(copyBtn, true);
+          } catch {
+            reportCopyStatus(copyBtn, legacyCopy(entry.prompt));
+          }
+        });
+
+        const tip = document.createElement('span');
+        tip.className = 'tip';
+        tip.setAttribute('role', 'status');
+
+        copySpan.append(copyBtn, tip);
+        actions.append(copySpan);
+
+        li.append(selectBtn, actions);
+        return li;
+      });
+
+      el.historyList.replaceChildren(...items);
+    }
+
+    el.clearHistoryBtn.addEventListener('click', () => {
+      state.activeHistoryId = null;
+      persistHistory([]);
+    });
+
+    // =========================================================================
+    // KURALLAR SEKMESİ
+    // =========================================================================
+    function flashStatus(element, text) {
+      element.textContent = text;
+      setTimeout(() => {
+        if (element.textContent === text) element.textContent = '';
+      }, 2500);
+    }
+
+    el.saveRulesBtn.addEventListener('click', () => {
+      saveRules(el.rulesTextarea.value);
+      flashStatus(el.rulesStatus, 'Kurallar kaydedildi.');
+    });
+
+    el.resetRulesBtn.addEventListener('click', () => {
+      el.rulesTextarea.value = DEFAULT_SYSTEM_RULES;
+      saveRules(DEFAULT_SYSTEM_RULES);
+      flashStatus(el.rulesStatus, 'Varsayılan kurallara sıfırlandı.');
+    });
+
+    // =========================================================================
+    // AYARLAR SEKMESİ
+    // =========================================================================
+    el.toggleKeyBtn.addEventListener('click', () => {
+      const showing = el.apiKeyInput.type === 'text';
+      el.apiKeyInput.type = showing ? 'password' : 'text';
+      el.toggleKeyBtn.setAttribute('aria-pressed', String(!showing));
+      el.toggleKeyBtn.textContent = showing ? 'Göster' : 'Gizle';
+      el.toggleKeyBtn.setAttribute('aria-label', showing ? 'Anahtarı göster' : 'Anahtarı gizle');
+    });
+
+    el.settingsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveApiKey(el.apiKeyInput.value);
+      flashStatus(el.settingsStatus, el.apiKeyInput.value.trim() ? 'API anahtarı tarayıcıya kaydedildi.' : 'API anahtarı temizlendi.');
+      hideFormAlert();
+    });
+
+    el.clearKeyBtn.addEventListener('click', () => {
+      el.apiKeyInput.value = '';
+      saveApiKey('');
+      flashStatus(el.settingsStatus, 'API anahtarı silindi.');
+    });
+
+    // =========================================================================
+    // BAŞLATMA
+    // =========================================================================
+    function init() {
+      el.modelNameLabel.textContent = GEMINI_MODEL;
+      el.rulesTextarea.value = getRules();
+      el.apiKeyInput.value = getApiKey();
+      updateApiKeyStatusUI();
+      state.history = loadHistory();
+      renderHistory();
+    }
+
+    init();
+  </script>
+</body>
+</html>
